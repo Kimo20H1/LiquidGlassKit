@@ -1,0 +1,43 @@
+# Builds the LiquidGlassKit demo app for a real iPhone (unsigned IPA).
+# Run it from your fork: Actions tab -> "Build demo IPA" -> Run workflow.
+name: Build demo IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build unsigned device IPA
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build for device (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Examples/LiquidGlassDemo/LiquidGlassDemo.xcodeproj \
+            -scheme LiquidGlassDemo \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            -quiet
+
+      - name: Package into IPA
+        run: |
+          set -o pipefail
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -type d -name "LiquidGlassDemo.app" -path "*iphoneos*" | head -1)
+          echo "Found app at: $APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry LiquidGlassDemo-unsigned.ipa Payload
+          ls -la LiquidGlassDemo-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiquidGlassDemo-unsigned-ipa
+          path: LiquidGlassDemo-unsigned.ipa
