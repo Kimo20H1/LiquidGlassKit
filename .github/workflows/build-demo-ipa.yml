@@ -1,5 +1,5 @@
 # Builds the LiquidGlassKit demo app for a real iPhone (unsigned IPA).
-# Run it from your fork: Actions tab -> "Build demo IPA" -> Run workflow.
+# Tries two runner pools in parallel; if one is busy, the other can still build.
 name: Build demo IPA
 
 on:
@@ -7,9 +7,13 @@ on:
 
 jobs:
   build:
-    name: Build unsigned device IPA
-    runs-on: macos-15
-    timeout-minutes: 30
+    name: Build unsigned IPA (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-26]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -39,5 +43,5 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LiquidGlassDemo-unsigned-ipa
+          name: LiquidGlassDemo-ipa-${{ matrix.runner }}
           path: LiquidGlassDemo-unsigned.ipa
